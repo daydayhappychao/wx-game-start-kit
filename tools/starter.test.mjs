@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync,writeFileSync,mkdtempSync,rmSync,existsSync,realpathSync,symlinkSync,unlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+test('生成、预览、冲突、合并、禁止降级与跨目录写入',t=>{
+    const temp=realpathSync(mkdtempSync(join(tmpdir(),'starter-')));
+    t.after(()=>rmSync(temp,{recursive:true,force:true}));
+    const dest=join(temp,'my-app');
+    const tool=fileURLToPath(new URL('starter.mjs',import.meta.url));
+    const run=(action,...args)=>execFileSync(process.execPath,[tool,action,dest,...args],{encoding:'utf8',stdio:'pipe'});
+    const read=file=>readFileSync(join(dest,file),'utf8');
+    const write=(file,data)=>writeFileSync(join(dest,file),data);
+    run('create','新游戏','3400');
+    assert.throws(()=>run('create','重复','3400'),/空目录/);
+    assert.notEqual(JSON.parse(read('package.json')).uuid,JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).uuid);
+    assert.equal(JSON.parse(read('package.json')).name,'my-app');
+    assert.equal(JSON.parse(read('package-lock.json')).packages[''].name,'my-app');
+    assert.deepEqual(JSON.parse(read('game.config.json')),{title:'新游戏',subtitle:'账号与会话示例',port:3400});
+    assert.equal(JSON.parse(read('project.config.json')).projectname,'my-app');
+    assert.match(run('diff'),/预览 0/);
+    assert.equal(JSON.parse(read('project.config.json')).appid,'touristappid');
+    for(const path of ['server/.env.local','server/.env','build','tools','node_modules','project.private.config.json'])
+        assert.equal(existsSync(join(dest,path)),false);
+    const lock=JSON.parse(read('.starter.json'));
+    const a='assets/scripts/Session.ts',b='server/src/auth.ts';
+    delete lock.hashes[a];delete lock.hashes[b];
+    unlinkSync(join(dest,a));write(b,'本地合并结果');
+    write('.starter.json',JSON.stringify(lock));
+    assert.throws(()=>run('update'),/手工合并/);
+    assert.equal(existsSync(join(dest,a)),false);
+    assert.equal(read(b),'本地合并结果');
+    symlinkSync(join(dest,b),join(dest,a));
+    assert.throws(()=>run('update',b),/软链接/);
+    unlinkSync(join(dest,a));
+    run('diff',b);
+    assert.equal(existsSync(join(dest,a)),false);
+    run('update',b);
+    assert.equal(read(b),'本地合并结果');
+    assert.match(read(a),/class Session/);
+    assert.match(run('diff'),/预览 0/);
+    lock.version='999.0.0';
+    write('.starter.json',JSON.stringify(lock));
+    assert.throws(()=>run('update'),/降级/);
+});

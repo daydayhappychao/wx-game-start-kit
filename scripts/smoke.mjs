@@ -1,0 +1,51 @@
+import { chromium } from 'playwright-core';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+import assert from 'node:assert/strict';
+import game from '../game.config.json' with {type:'json'};
+import pkg from '../package.json' with {type:'json'};
+const env=parseEnv(readFileSync(new URL('../server/.env.local',import.meta.url),'utf8'));
+const api='http://127.0.0.1:'+game.port;
+const web='http://127.0.0.1:'+(game.port+1);
+const browser=await chromium.launch({executablePath:process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    args:['--enable-unsafe-swiftshader']});
+try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const errors=[];
+    page.on('pageerror',e=>{errors.push(e.message);console.log(e.message);});
+    const response=(path,method)=>page.waitForResponse(r=>r.url()===web+'/v1/'+path&&r.request().method()===method,{timeout:18000});
+    const [login]=await Promise.all([response('session','POST'),page.goto(web)]);
+    assert.equal(login.status(),200);
+    const {player}=await login.json();
+    await page.waitForTimeout(1500);
+    await page.screenshot({path:'temp/home.png'});
+    const tap=async(x,y,path,method)=>{
+        const waiting=response(path,method);
+        await page.touchscreen.tap(x,y);
+        const r=await waiting;
+        assert.equal(r.status(),200);
+        await page.waitForTimeout(300);
+        return r.json();
+    };
+    assert.equal((await tap(131,622,'me','GET')).uid,player.uid);
+    await tap(274,622,'session','DELETE');
+    assert.equal((await tap(195,616,'session','POST')).player.uid,player.uid);
+    const admin=await browser.newPage({viewport:{width:1280,height:780}});
+    admin.on('pageerror',e=>errors.push(e.message));
+    admin.setDefaultTimeout(5000);
+    await admin.goto(api+'/admin');
+    await admin.fill('#password',env.LOCAL_ADMIN_TOKEN);
+    await admin.click('#login button');
+    await admin.waitForSelector('#desk:visible');
+    assert.equal(await admin.textContent('#title'),game.title);
+    await admin.fill('#q',player.uid);await admin.click('#search button');
+    await admin.waitForSelector('tr:only-child button[data-uid="'+player.uid+'"]');
+    await admin.screenshot({path:'temp/admin.png'});
+    await admin.click('td button');
+    await admin.waitForSelector('dialog[open]');
+    assert.equal(await admin.textContent('#uid'),player.uid);
+    await admin.click('#close');await admin.click('#logout');
+    assert.equal(await admin.isVisible('#login'),true);
+    assert.deepEqual(errors,[]);
+    console.log(pkg.name,'Web 登录、刷新档案、退出重登、后台搜索和档案验证通过');
+}finally{await browser.close();}

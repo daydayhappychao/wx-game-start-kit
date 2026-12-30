@@ -1,0 +1,6 @@
+{
+  "appid": "touristappid",
+  "compileType": "game",
+  "miniprogramRoot": "build/wechatgame/",
+  "setting": { "urlCheck": true, "es6": true, "minified": true }
+}

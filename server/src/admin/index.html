@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>用户管理 · 运营后台</title>
+<link rel="stylesheet" href="/admin/admin.css">
+<script src="/admin/admin.js" defer></script>
+</head>
+<body>
+<header><nav><div class="mark" aria-hidden="true"></div><strong id="title">小游戏运营后台</strong><span id="mode" hidden></span>
+<button id="logout" class="ghost" hidden>退出后台</button></nav></header>
+<main>
+<form id="login" class="panel">
+<div class="mark" aria-hidden="true"></div><h1>登录运营后台</h1>
+<label for="password">管理员口令</label>
+<input id="password" type="password" required autocomplete="current-password" placeholder="请输入口令">
+<button>登录</button><small>凭据仅在当前页面有效</small></form>
+<div id="error" role="alert"></div>
+<section hidden id="desk">
+<div class="row"><h1>用户概览</h1><button id="refresh" class="ghost">↻　刷新数据</button></div>
+<div class="cards">
+<div class="panel">累计用户<b id="total"></b></div>
+<div class="panel">24 小时新增<b id="newUsers"></b></div>
+<div class="panel">24 小时登录人数<b id="active"></b></div>
+<div class="panel">封禁中<b id="blocked"></b></div>
+</div>
+<div class="panel">
+<div class="row"><h2>用户列表</h2><form id="search"><input id="q" type="search" maxlength="80" placeholder="昵称或 UID" aria-label="昵称或 UID"><button>查询</button></form></div>
+<div class="scroll"><table><thead><tr><th>用户</th><th>账号状态</th><th>注册时间</th><th>最近登录</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+<div id="empty" hidden>没有匹配的用户</div>
+<footer><span id="count"></span><button id="prev" class="ghost">上一页</button><button id="next" class="ghost">下一页</button></footer>
+</div>
+</section>
+</main>
+<dialog>
+<div class="row"><h2>用户档案</h2><button id="close" class="ghost">关闭</button></div>
+<h3 id="nickname"></h3><code id="uid"></code>
+<p id="info"></p>
+<form id="action">
+<label for="reason">操作原因</label>
+<input required maxlength="120" id="reason" placeholder="请输入原因，将写入操作记录">
+<button id="submit"></button><div id="warning" role="alert"></div>
+</form>
+<h3>最近操作</h3><div id="events"></div>
+</dialog>
+</body>
+</html>

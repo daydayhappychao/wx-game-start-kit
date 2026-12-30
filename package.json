@@ -1,0 +1,31 @@
+{
+  "name": "wechat-minigame-kit",
+  "uuid": "404ea546-0150-44bf-af6e-2a515f326579",
+  "version": "0.1.0",
+  "private": true,
+  "creator": {
+    "version": "3.8.8"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "setup": "npm ci && npm --prefix server ci",
+    "local:up": "node server/local.mjs up",
+    "local:down": "node server/local.mjs down",
+    "local:server": "node server/local.mjs start",
+    "local:web": "node scripts/preview.mjs",
+    "dev": "npm run local:up && node server/local.mjs dev",
+    "build:web": "node scripts/build.mjs web-mobile",
+    "build:wechat:local": "node scripts/build.mjs wechatgame --local",
+    "build:wechat": "node scripts/build.mjs wechatgame",
+    "check:wechat": "node scripts/check-wechat.mjs",
+    "typecheck": "tsc --noEmit && npm --prefix server run typecheck",
+    "test": "npm --prefix server test",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.56.1",
+    "typescript": "^5.9.3"
+  }
+}

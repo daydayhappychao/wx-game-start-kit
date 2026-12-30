@@ -1,0 +1,15 @@
+.DS_Store
+/build/
+/library/
+/local/
+/profiles/
+/temp/
+/settings/v2/packages/*.json
+!/settings/v2/packages/engine.json
+!/settings/v2/packages/project.json
+node_modules/
+/project.private.config.json
+.env
+.env.*
+!.env.example
+*.log
